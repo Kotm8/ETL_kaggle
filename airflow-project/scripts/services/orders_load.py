@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 from typing import Any
 
 import pandas as pd
@@ -7,9 +8,13 @@ from config.clickhouse_client import get_clickhouse_client
 from config.mongo_client import get_mongo_database
 
 
+logger = logging.getLogger(__name__)
+
+
 class LoadService:
     STAGED_COLLECTION = "staged_order_enriched"
     CLICKHOUSE_TABLE = "dwh_order_enriched"
+    INVALID_REQUIRED_VALUES = {"", "nan", "nat", "none", "null"}
 
     CLICKHOUSE_COLUMNS = [
         "order_id",
@@ -66,7 +71,9 @@ class LoadService:
     def _staged_to_df() -> pd.DataFrame:
         db = get_mongo_database()
         documents = list(db[LoadService.STAGED_COLLECTION].find({}, {"_id": 0}))
-        return pd.DataFrame(documents)
+        df = pd.DataFrame(documents)
+        logger.info("Loaded %s staged rows from Mongo", len(df))
+        return df
 
     @staticmethod
     def _run_date(logical_date: Any = None, **kwargs) -> pd.Timestamp:
@@ -133,6 +140,7 @@ class LoadService:
 
     @staticmethod
     def _create_clickhouse_table(client) -> None:
+        logger.info("Ensuring ClickHouse table exists: %s", LoadService.CLICKHOUSE_TABLE)
         client.command(f"""
         CREATE TABLE IF NOT EXISTS {LoadService.CLICKHOUSE_TABLE} (
             order_id String,
@@ -163,9 +171,11 @@ class LoadService:
     @staticmethod
     def quality_checks(df: pd.DataFrame | None = None, allow_empty: bool = False) -> None:
         checked = df if df is not None else LoadService._staged_to_df()
+        logger.info("Running quality checks for %s rows", len(checked))
 
         if checked.empty:
             if allow_empty:
+                logger.info("Quality checks passed: empty dataset is allowed")
                 return
             raise ValueError("Quality check failed: staged_order_enriched is empty")
 
@@ -176,8 +186,20 @@ class LoadService:
             missing = ", ".join(sorted(missing_columns))
             raise ValueError(f"Quality check failed: missing columns: {missing}")
 
-        if checked["order_id"].isna().any():
-            raise ValueError("Quality check failed: order_id contains null values")
+        for column in required_columns:
+            if checked[column].isna().any():
+                raise ValueError(f"Quality check failed: {column} contains null values")
+            invalid_count = checked[column].map(
+                lambda value: (
+                    isinstance(value, str)
+                    and value.strip().lower() in LoadService.INVALID_REQUIRED_VALUES
+                )
+            ).sum()
+            if invalid_count > 0:
+                raise ValueError(
+                    f"Quality check failed: {column} contains invalid placeholder values: "
+                    f"{invalid_count}"
+                )
 
         duplicate_count = checked["order_id"].duplicated().sum()
 
@@ -191,6 +213,8 @@ class LoadService:
 
             if (total_price < 0).any():
                 raise ValueError("Quality check failed: total_price contains negatives")
+
+        logger.info("Quality checks passed")
 
     @staticmethod
     def _clickhouse_rows(df: pd.DataFrame) -> list[tuple]:
@@ -207,6 +231,7 @@ class LoadService:
 
     @staticmethod
     def full_reload_clickhouse(logical_date: Any = None, **kwargs) -> None:
+        logger.info("Full reload started")
         staged_df = LoadService._staged_to_df()
         LoadService.quality_checks(staged_df)
 
@@ -218,12 +243,14 @@ class LoadService:
         )
 
         LoadService.quality_checks(staged_df)
+        logger.info("Full reload will load %s rows", len(staged_df))
 
         prepared = LoadService._prepare_for_clickhouse(staged_df)
         rows = LoadService._clickhouse_rows(prepared)
 
         client = get_clickhouse_client()
         LoadService._create_clickhouse_table(client)
+        logger.warning("Truncating ClickHouse table before full reload")
         client.command(f"TRUNCATE TABLE {LoadService.CLICKHOUSE_TABLE}")
 
         if rows:
@@ -232,9 +259,15 @@ class LoadService:
                 rows,
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
+            logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+        else:
+            logger.warning("Full reload had no rows to insert")
+
+        logger.info("Full reload finished")
 
     @staticmethod
     def incremental_clickhouse(logical_date: Any = None, **kwargs) -> None:
+        logger.info("Incremental load started")
         staged_df = LoadService._staged_to_df()
         LoadService.quality_checks(staged_df)
 
@@ -245,11 +278,9 @@ class LoadService:
             **kwargs,
         )
 
-        LoadService.quality_checks(staged_df, allow_empty=True)
+        LoadService.quality_checks(staged_df)
 
-        if staged_df.empty:
-            return
-
+        logger.info("Incremental load will upsert %s rows", len(staged_df))
         prepared = LoadService._prepare_for_clickhouse(staged_df)
         rows = LoadService._clickhouse_rows(prepared)
 
@@ -263,6 +294,7 @@ class LoadService:
         )
 
         if ids_sql:
+            logger.info("Deleting existing ClickHouse rows for %s order_ids", len(order_ids))
             client.command(
                 f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} DELETE WHERE order_id IN ({ids_sql})"
             )
@@ -273,6 +305,9 @@ class LoadService:
                 rows,
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
+            logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+
+        logger.info("Incremental load finished")
 
     @staticmethod
     def load_clickhouse() -> None:

@@ -1,8 +1,12 @@
 from pathlib import Path
 from datetime import datetime, timezone
+import logging
 import pandas as pd
 from config.mongo_client import get_mongo_database
 from uuid import uuid4
+
+
+logger = logging.getLogger(__name__)
 
 
 class ExtractService:
@@ -14,6 +18,7 @@ class ExtractService:
 
         batch_id = str(uuid4())
         ingested_at = datetime.now(timezone.utc)
+        logger.info("Extract batch started: batch_id=%s", batch_id)
 
         csv_files = [
             "olist_customers_dataset.csv",
@@ -28,9 +33,12 @@ class ExtractService:
             csv_path = next(target_dir.rglob(file_name), None)
 
             if csv_path is None:
+                logger.error("Required CSV file was not found: %s", file_name)
                 raise FileNotFoundError(f"Could not find {file_name}")
 
+            logger.info("Reading CSV file: %s", csv_path)
             df = pd.read_csv(csv_path)
+            logger.info("Read %s rows from %s", len(df), file_name)
 
             df.columns = df.columns.str.strip().str.strip('"')
 
@@ -49,8 +57,17 @@ class ExtractService:
             collection = db[collection_name]
 
             records = df.to_dict("records")
+            logger.info("Refreshing Mongo collection %s", collection_name)
             collection.delete_many({})
 
             if records:
                 collection.insert_many(records)
+                logger.info(
+                    "Inserted %s rows into Mongo collection %s",
+                    len(records),
+                    collection_name,
+                )
+            else:
+                logger.warning("CSV file %s produced no records", file_name)
 
+        logger.info("Extract batch finished: batch_id=%s", batch_id)

@@ -1,5 +1,16 @@
 from config.mongo_client import get_mongo_database
+import logging
 import pandas as pd
+
+
+logger = logging.getLogger(__name__)
+
+
+def _nullable_string(value):
+    if pd.isna(value):
+        return None
+    return str(value)
+
 
 def transform(df: pd.DataFrame) -> pd.DataFrame:
     transformed = df.copy()
@@ -41,11 +52,14 @@ class TransformService:
     @staticmethod
     def _collection_to_df(db, collection_name: str) -> pd.DataFrame:
         documents = list(db[collection_name].find({}, {"_id": 0}))
-        return pd.DataFrame(documents)
+        df = pd.DataFrame(documents)
+        logger.info("Loaded %s rows from Mongo collection %s", len(df), collection_name)
+        return df
 
     @staticmethod
     def transform_orders():
         db = get_mongo_database()
+        logger.info("Transforming raw Mongo collections into staged_order_enriched")
         '''
         orders_df
             + customers_df by customer_id
@@ -83,15 +97,15 @@ class TransformService:
             "raw_product_category_name_translation",#product_category_name,product_category_name_english
         )
 
-        orders_df["order_id"] = orders_df["order_id"].astype(str)
-        orders_df["customer_id"] = orders_df["customer_id"].astype(str)
-        customers_df["customer_id"] = customers_df["customer_id"].astype(str)
-        order_items_df["order_id"] = order_items_df["order_id"].astype(str)
-        order_items_df["product_id"] = order_items_df["product_id"].astype(str)
-        reviews_df["order_id"] = reviews_df["order_id"].astype(str)
-        products_df["product_id"] = products_df["product_id"].astype(str)
-        products_df["product_category_name"] = products_df["product_category_name"].astype(str)
-        translations_df["product_category_name"] = translations_df["product_category_name"].astype(str)
+        orders_df["order_id"] = orders_df["order_id"].map(_nullable_string)
+        orders_df["customer_id"] = orders_df["customer_id"].map(_nullable_string)
+        customers_df["customer_id"] = customers_df["customer_id"].map(_nullable_string)
+        order_items_df["order_id"] = order_items_df["order_id"].map(_nullable_string)
+        order_items_df["product_id"] = order_items_df["product_id"].map(_nullable_string)
+        reviews_df["order_id"] = reviews_df["order_id"].map(_nullable_string)
+        products_df["product_id"] = products_df["product_id"].map(_nullable_string)
+        products_df["product_category_name"] = products_df["product_category_name"].map(_nullable_string)
+        translations_df["product_category_name"] = translations_df["product_category_name"].map(_nullable_string)
 
         customers_df = customers_df.drop_duplicates(subset=["customer_id"])
         orders_df = orders_df.drop_duplicates(subset=["order_id"])
@@ -138,6 +152,11 @@ class TransformService:
             avg_review_score=("review_score", "mean"),
             review_count=("review_id", "count"),
         ).reset_index()
+        logger.info(
+            "Aggregated %s order-item rows and %s review rows",
+            len(items_by_order),
+            len(reviews_by_order),
+        )
 
         order_enriched = orders_df.merge(
             customers_df,
@@ -158,11 +177,15 @@ class TransformService:
         )
 
         stage_collection = db["staged_order_enriched"]
+        logger.info("Refreshing Mongo collection staged_order_enriched")
         stage_collection.delete_many({})
 
         records = order_enriched.where(pd.notnull(order_enriched), None).to_dict("records")
 
         if records:
             stage_collection.insert_many(records)
+            logger.info("Inserted %s staged rows", len(records))
+        else:
+            logger.warning("Transform produced no staged rows")
 
         return order_enriched

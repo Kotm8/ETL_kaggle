@@ -153,3 +153,103 @@ ORDER BY time
 
 
 SELECT COUNT(*) FROM dwh_order_enriched;
+
+download files 
+[2026-04-29 16:03:29] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:03:29] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:03:36] INFO - Starting download stage: download_dir=/opt/airflow/dags/../data
+[2026-04-29 16:03:36] INFO - Checking required Kaggle files in /opt/airflow/dags/../data
+[2026-04-29 16:03:36] INFO - All required files already exist, skipping download
+[2026-04-29 16:03:36] INFO - Finished download stage
+[2026-04-29 16:03:36] INFO - Done. Returned value was: None
+extract raw to mongodb
+[2026-04-29 16:03:37] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:03:37] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:03:38] INFO - Starting extract stage: download_dir=/opt/airflow/dags/../data
+[2026-04-29 16:03:38] INFO - Extract batch started: batch_id=b84b233f-87c5-4071-9b96-6e554fa16e8b
+[2026-04-29 16:03:38] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/olist_customers_dataset.csv
+[2026-04-29 16:03:39] INFO - Read 99441 rows from olist_customers_dataset.csv
+[2026-04-29 16:03:41] INFO - Refreshing Mongo collection raw_customers_dataset
+[2026-04-29 16:03:48] INFO - Inserted 99441 rows into Mongo collection raw_customers_dataset
+[2026-04-29 16:03:48] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/olist_order_items_dataset.csv
+[2026-04-29 16:03:49] INFO - Read 112650 rows from olist_order_items_dataset.csv
+[2026-04-29 16:03:51] INFO - Refreshing Mongo collection raw_order_items_dataset
+[2026-04-29 16:03:58] INFO - Inserted 112650 rows into Mongo collection raw_order_items_dataset
+[2026-04-29 16:03:58] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/olist_order_reviews_dataset.csv
+[2026-04-29 16:03:59] INFO - Read 99224 rows from olist_order_reviews_dataset.csv
+[2026-04-29 16:04:01] INFO - Refreshing Mongo collection raw_order_reviews_dataset
+[2026-04-29 16:04:07] INFO - Inserted 99224 rows into Mongo collection raw_order_reviews_dataset
+[2026-04-29 16:04:07] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/olist_orders_dataset.csv
+[2026-04-29 16:04:08] INFO - Read 99441 rows from olist_orders_dataset.csv
+[2026-04-29 16:04:10] INFO - Refreshing Mongo collection raw_orders_dataset
+[2026-04-29 16:04:15] INFO - Inserted 99441 rows into Mongo collection raw_orders_dataset
+[2026-04-29 16:04:15] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/olist_products_dataset.csv
+[2026-04-29 16:04:15] INFO - Read 32951 rows from olist_products_dataset.csv
+[2026-04-29 16:04:16] INFO - Refreshing Mongo collection raw_products_dataset
+[2026-04-29 16:04:17] INFO - Inserted 32951 rows into Mongo collection raw_products_dataset
+[2026-04-29 16:04:17] INFO - Reading CSV file: /opt/airflow/dags/../data/datasets/olistbr/brazilian-ecommerce/versions/2/product_category_name_translation.csv
+[2026-04-29 16:04:17] INFO - Read 71 rows from product_category_name_translation.csv
+[2026-04-29 16:04:17] INFO - Refreshing Mongo collection raw_product_category_name_translation
+[2026-04-29 16:04:17] INFO - Inserted 71 rows into Mongo collection raw_product_category_name_translation
+[2026-04-29 16:04:17] INFO - Extract batch finished: batch_id=b84b233f-87c5-4071-9b96-6e554fa16e8b
+[2026-04-29 16:04:17] INFO - Finished extract stage
+[2026-04-29 16:04:17] INFO - Done. Returned value was: None
+transform orders
+[2026-04-29 16:04:19] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:04:19] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:04:19] INFO - Starting transform stage
+[2026-04-29 16:04:20] INFO - Transforming raw Mongo collections into staged_order_enriched
+[2026-04-29 16:04:21] INFO - Loaded 99441 rows from Mongo collection raw_customers_dataset
+[2026-04-29 16:04:22] INFO - Loaded 99441 rows from Mongo collection raw_orders_dataset
+[2026-04-29 16:04:23] INFO - Loaded 112650 rows from Mongo collection raw_order_items_dataset
+[2026-04-29 16:04:24] INFO - Loaded 99224 rows from Mongo collection raw_order_reviews_dataset
+[2026-04-29 16:04:25] INFO - Loaded 32951 rows from Mongo collection raw_products_dataset
+[2026-04-29 16:04:25] INFO - Loaded 71 rows from Mongo collection raw_product_category_name_translation
+[2026-04-29 16:04:51] INFO - Aggregated 98666 order-item rows and 98167 review rows
+[2026-04-29 16:04:52] INFO - Refreshing Mongo collection staged_order_enriched
+[2026-04-29 16:05:02] INFO - Inserted 99441 staged rows
+[2026-04-29 16:05:02] INFO - Finished transform stage
+[2026-04-29 16:05:02] INFO - Done. Returned value was: None
+run quality check
+[2026-04-29 16:05:04] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:05:04] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:05:05] INFO - Starting quality checks
+[2026-04-29 16:05:08] INFO - Loaded 99441 staged rows from Mongo
+[2026-04-29 16:05:08] INFO - Running quality checks for 99441 rows
+[2026-04-29 16:05:08] INFO - Quality checks passed
+[2026-04-29 16:05:08] INFO - Finished quality checks
+[2026-04-29 16:05:08] INFO - Done. Returned value was: None
+choose load mode
+[2026-04-29 16:05:09] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:05:09] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:05:10] INFO - Selected full reload mode for logical_date=2018-03-01 13:03:08+00:00
+[2026-04-29 16:05:10] INFO - Done. Returned value was: full_reload_task
+[2026-04-29 16:05:10] INFO - Branch into full_reload_task
+[2026-04-29 16:05:10] INFO - Following branch {'full_reload_task'}
+[2026-04-29 16:05:10] INFO - Skipping tasks [('incremental_task', -1)]
+[2026-04-29 16:05:10] INFO - Skipping downstream tasks.
+full reload tasks
+[2026-04-29 16:05:12] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:05:12] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:05:12] INFO - Starting full reload stage
+[2026-04-29 16:05:12] INFO - Full reload started
+[2026-04-29 16:05:15] INFO - Loaded 99441 staged rows from Mongo
+[2026-04-29 16:05:15] INFO - Running quality checks for 99441 rows
+[2026-04-29 16:05:15] INFO - Quality checks passed
+[2026-04-29 16:05:16] INFO - Running quality checks for 59427 rows
+[2026-04-29 16:05:16] INFO - Quality checks passed
+[2026-04-29 16:05:16] INFO - Full reload will load 59427 rows
+[2026-04-29 16:05:18] INFO - Ensuring ClickHouse table exists: dwh_order_enriched
+[2026-04-29 16:05:18] WARNING - Truncating ClickHouse table before full reload
+[2026-04-29 16:05:19] INFO - Inserted 59427 rows into ClickHouse table dwh_order_enriched
+[2026-04-29 16:05:19] INFO - Full reload finished
+[2026-04-29 16:05:19] INFO - Finished full reload stage
+[2026-04-29 16:05:19] INFO - Done. Returned value was: None
+notify success
+[2026-04-29 16:05:21] INFO - DAG bundles loaded: dags-folder
+[2026-04-29 16:05:21] INFO - Filling up the DagBag from /opt/airflow/dags/etl_orders_dag.py
+[2026-04-29 16:05:22] INFO - Tmp dir root location: /tmp
+[2026-04-29 16:05:22] INFO - Running command: ['/usr/bin/bash', '-c', 'echo "ETL completed successfully"']
+[2026-04-29 16:05:22] INFO - Output:
+[2026-04-29 16:05:22] INFO - ETL completed successfully
+[2026-04-29 16:05:22] INFO - Command exited with return code 0
