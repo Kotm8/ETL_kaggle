@@ -29,7 +29,7 @@
               }
             ]
           },
-          "unit": "currencyUSD"
+          "unit": "currencyBRL"
         },
         "overrides": []
       },
@@ -215,7 +215,7 @@
               }
             ]
           },
-          "unit": "currencyUSD",
+          "unit": "currencyBRL",
           "decimals": 2
         },
         "overrides": []
@@ -333,7 +333,15 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "decimals": 2
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 90 },
+              { "color": "green", "value": 95 }
+            ]
+          }
         },
         "overrides": []
       },
@@ -479,7 +487,7 @@
           "mode": "palette-classic"
         },
         "mappings": [],
-        "unit": "currencyUSD"
+        "unit": "currencyBRL"
       },
       "overrides": []
     },
