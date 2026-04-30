@@ -1,12 +1,15 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.operators.empty import EmptyOperator
+from airflow.providers.standard.operators.python import (
+    BranchPythonOperator,
+    PythonOperator,
+)
 from airflow.sdk import DAG
 from airflow.sdk.definitions.callback import SyncCallback
 from airflow.sdk.definitions.deadline import DeadlineAlert, DeadlineReference
-from airflow.providers.standard.operators.bash import BashOperator
-from airflow.providers.standard.operators.empty import EmptyOperator
-from airflow.providers.standard.operators.python import BranchPythonOperator, PythonOperator
 from airflow.task.trigger_rule import TriggerRule
 
 from plugins.deadline_callbacks import deadline_missed_callback
@@ -19,7 +22,6 @@ from scripts.etl_orders import (
     quality_checks,
     transform_orders,
 )
-
 
 BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_DIR = BASE_DIR / ".." / "data"
@@ -95,7 +97,7 @@ with DAG(
         bash_command='echo "ETL completed successfully"',
     )
 
-    download_files >> extract_raw >> transform_task >> qc_task >> branch_task # type: ignore
-    branch_task >> full_reload_task >> join_task # type: ignore
-    branch_task >> incremental_task >> join_task # type: ignore
-    join_task >> notify_success # type: ignore
+    download_files >> extract_raw >> transform_task >> qc_task >> branch_task  # type: ignore
+    branch_task >> full_reload_task >> join_task  # type: ignore
+    branch_task >> incremental_task >> join_task  # type: ignore
+    join_task >> notify_success  # type: ignore

@@ -1,6 +1,8 @@
 .idea
 .ipynb_checkpoints
 .mypy_cache
+.ruff_cache
+.venv
 .vscode
 __pycache__
 .pytest_cache

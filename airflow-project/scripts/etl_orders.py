@@ -1,11 +1,12 @@
+import logging
+
 from scripts.services.orders_download import DownloadService
 from scripts.services.orders_extract import ExtractService
 from scripts.services.orders_load import LoadService
 from scripts.services.orders_transform import TransformService
-import logging
-
 
 logger = logging.getLogger(__name__)
+
 
 def choose_load_mode(logical_date=None, **kwargs):
     run_date = logical_date or kwargs["logical_date"]
@@ -14,6 +15,7 @@ def choose_load_mode(logical_date=None, **kwargs):
         return "full_reload_task"
     logger.info("Selected incremental mode for logical_date=%s", run_date)
     return "incremental_task"
+
 
 def download_files_if_not_present(download_dir: str) -> None:
     logger.info("Starting download stage: download_dir=%s", download_dir)

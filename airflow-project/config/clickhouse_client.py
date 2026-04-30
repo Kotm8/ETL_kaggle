@@ -1,3 +1,5 @@
+import clickhouse_connect
+
 from config.config import (
     CLICKHOUSE_DATABASE,
     CLICKHOUSE_HOST,
@@ -6,9 +8,8 @@ from config.config import (
     CLICKHOUSE_USER,
 )
 
-def get_clickhouse_client():
-    import clickhouse_connect
 
+def get_clickhouse_client():
     return clickhouse_connect.get_client(
         host=CLICKHOUSE_HOST,
         port=CLICKHOUSE_PORT,

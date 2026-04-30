@@ -1,16 +1,35 @@
-from pathlib import Path
-from datetime import datetime, timezone
 import logging
-import pandas as pd
-from config.mongo_client import get_mongo_database
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
 from uuid import uuid4
 
+import pandas as pd
+
+from config.mongo_client import get_mongo_database
 
 logger = logging.getLogger(__name__)
 
 
 class ExtractService:
-    
+    @staticmethod
+    def _refresh_collection(session, collection, batch_id, file_name, records):
+        logger.info("Refreshing Mongo collection %s", collection.name)
+
+        if records:
+            collection.insert_many(records, session=session)
+            logger.info(
+                "Inserted %s rows into Mongo collection %s",
+                len(records),
+                collection.name,
+            )
+            collection.delete_many(
+                {"batch_id": {"$ne": batch_id}},
+                session=session,
+            )
+        else:
+            logger.warning("CSV file %s produced no records", file_name)
+
     @staticmethod
     def extract_from_csv(download_dir: str):
         target_dir = Path(download_dir)
@@ -18,7 +37,7 @@ class ExtractService:
         client = db.client
 
         batch_id = str(uuid4())
-        ingested_at = datetime.now(timezone.utc)
+        ingested_at = datetime.now(UTC)
         logger.info("Extract batch started: batch_id=%s", batch_id)
 
         csv_files = [
@@ -59,34 +78,16 @@ class ExtractService:
             records = df.to_dict("records")
             payloads.append((collection_name, file_name, records))
 
-        def refresh_collection(session, collection_name, file_name, records):
-            logger.info("Refreshing Mongo collection %s", collection_name)
-
-            if records:
-                db[collection_name].insert_many(records, session=session)
-                logger.info(
-                    "Inserted %s rows into Mongo collection %s",
-                    len(records),
-                    collection_name,
-                )
-                db[collection_name].delete_many(
-                    {"batch_id": {"$ne": batch_id}},
-                    session=session,
-                )
-            else:
-                logger.warning("CSV file %s produced no records", file_name)
-
         for collection_name, file_name, records in payloads:
+            collection = db[collection_name]
             with client.start_session() as session:
                 session.with_transaction(
-                    lambda session,
-                    collection_name=collection_name,
-                    file_name=file_name,
-                    records=records: refresh_collection(
-                        session,
-                        collection_name,
-                        file_name,
-                        records,
+                    partial(
+                        ExtractService._refresh_collection,
+                        collection=collection,
+                        batch_id=batch_id,
+                        file_name=file_name,
+                        records=records,
                     )
                 )
 

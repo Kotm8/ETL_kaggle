@@ -1,12 +1,11 @@
-from datetime import datetime, timezone
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
 
 from config.clickhouse_client import get_clickhouse_client
 from config.mongo_client import get_mongo_database
-
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +79,7 @@ class LoadService:
         run_date = logical_date or kwargs.get("logical_date")
 
         if run_date is None:
-            run_date = datetime.now(timezone.utc)
+            run_date = datetime.now(UTC)
 
         timestamp = pd.Timestamp(run_date)
 
@@ -117,23 +116,17 @@ class LoadService:
                 prepared[column] = None
 
         for column in LoadService.STRING_COLUMNS:
-            prepared[column] = prepared[column].map(
-                lambda value: None if pd.isna(value) else str(value)
-            )
+            prepared[column] = prepared[column].map(lambda value: None if pd.isna(value) else str(value))
 
         for column in LoadService.INTEGER_COLUMNS:
             prepared[column] = pd.to_numeric(prepared[column], errors="coerce")
-            prepared[column] = prepared[column].map(
-                lambda value: None if pd.isna(value) else int(value)
-            )
+            prepared[column] = prepared[column].map(lambda value: None if pd.isna(value) else int(value))
 
         for column in LoadService.FLOAT_COLUMNS:
             prepared[column] = pd.to_numeric(prepared[column], errors="coerce")
-            prepared[column] = prepared[column].map(
-                lambda value: None if pd.isna(value) else float(value)
-            )
+            prepared[column] = prepared[column].map(lambda value: None if pd.isna(value) else float(value))
 
-        prepared["loaded_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
+        prepared["loaded_at"] = datetime.now(UTC).replace(tzinfo=None)
         prepared = prepared.where(pd.notnull(prepared), None)
 
         return prepared[LoadService.CLICKHOUSE_COLUMNS]
@@ -189,24 +182,25 @@ class LoadService:
         for column in required_columns:
             if checked[column].isna().any():
                 raise ValueError(f"Quality check failed: {column} contains null values")
-            invalid_count = checked[column].map(
-                lambda value: (
-                    isinstance(value, str)
-                    and value.strip().lower() in LoadService.INVALID_REQUIRED_VALUES
+            invalid_count = (
+                checked[column]
+                .map(
+                    lambda value: (
+                        isinstance(value, str)
+                        and value.strip().lower() in LoadService.INVALID_REQUIRED_VALUES
+                    )
                 )
-            ).sum()
+                .sum()
+            )
             if invalid_count > 0:
                 raise ValueError(
-                    f"Quality check failed: {column} contains invalid placeholder values: "
-                    f"{invalid_count}"
+                    f"Quality check failed: {column} contains invalid placeholder values: {invalid_count}"
                 )
 
         duplicate_count = checked["order_id"].duplicated().sum()
 
         if duplicate_count > 0:
-            raise ValueError(
-                f"Quality check failed: duplicate order_id rows: {duplicate_count}"
-            )
+            raise ValueError(f"Quality check failed: duplicate order_id rows: {duplicate_count}")
 
         if "total_price" in checked.columns:
             total_price = pd.to_numeric(checked["total_price"], errors="coerce")
@@ -262,13 +256,15 @@ class LoadService:
                 rows,
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
-            logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+            logger.info(
+                "Inserted %s rows into ClickHouse table %s",
+                len(rows),
+                LoadService.CLICKHOUSE_TABLE,
+            )
 
             loaded_at = LoadService._quote_clickhouse_datetime(prepared["loaded_at"].iloc[0])
             logger.info("Deleting ClickHouse rows older than current full reload")
-            client.command(
-                f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} DELETE WHERE loaded_at < {loaded_at}"
-            )
+            client.command(f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} DELETE WHERE loaded_at < {loaded_at}")
         else:
             logger.warning("Full reload had no rows to insert")
 
@@ -297,10 +293,7 @@ class LoadService:
         LoadService._create_clickhouse_table(client)
 
         order_ids = prepared["order_id"].dropna().astype(str).drop_duplicates()
-        ids_sql = ", ".join(
-            LoadService._quote_clickhouse_string(order_id)
-            for order_id in order_ids
-        )
+        ids_sql = ", ".join(LoadService._quote_clickhouse_string(order_id) for order_id in order_ids)
 
         if rows:
             client.insert(
@@ -308,7 +301,11 @@ class LoadService:
                 rows,
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
-            logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+            logger.info(
+                "Inserted %s rows into ClickHouse table %s",
+                len(rows),
+                LoadService.CLICKHOUSE_TABLE,
+            )
 
             if ids_sql:
                 loaded_at = LoadService._quote_clickhouse_datetime(prepared["loaded_at"].iloc[0])

@@ -1,12 +1,13 @@
 from pymongo import MongoClient
+
 from config.config import (
     MONGO_AUTH_SOURCE,
     MONGO_DATABASE,
     MONGO_HOST,
     MONGO_PASSWORD,
     MONGO_PORT,
-    MONGO_USER,
     MONGO_REPLICA_SET,
+    MONGO_USER,
 )
 
 
