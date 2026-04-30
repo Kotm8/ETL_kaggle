@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["airflow-project"]
+exclude = [
+    ".git",
+    ".ruff_cache",
+    "airflow-project/data",
+    "airflow-project/logs",
+    "airflow-project/warehouse",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PL"]

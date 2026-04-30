@@ -1,0 +1,735 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currencyBRL"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT sum(total_price) AS all_time_revenue\nFROM dwh_order_enriched",
+          "refId": "A"
+        }
+      ],
+      "title": "All-Time Revenue",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "transactions"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT COUNT(*) FROM dwh_order_enriched",
+          "refId": "A"
+        }
+      ],
+      "title": "Amount of transactions",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "unit": "failed"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT COUNT(*) FROM dwh_order_enriched WHERE order_status <> 'delivered'",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed transactions",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currencyBRL",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0, 
+        "y": 3
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT\n  sum(total_price) / toFloat64(COUNT(*)) AS aov\nFROM dwh_order_enriched\nWHERE order_status = 'delivered'",
+          "refId": "A"
+        }
+      ],
+      "title": "AOV",
+      "type": "stat"
+    },
+    {
+      "title": "SLA доставки",
+      "type": "stat",
+      "id": 10,
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 3, "w": 4, "x": 0, "y": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT\n  avg(dateDiff('day', parseDateTimeBestEffort(assumeNotNull(order_purchase_timestamp)), parseDateTimeBestEffort(assumeNotNull(order_delivered_customer_date)))) AS avg_delivery_days\nFROM dwh_order_enriched\nWHERE order_status = 'delivered'\n  AND order_purchase_timestamp IS NOT NULL\n  AND order_delivered_customer_date IS NOT NULL",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Задержки",
+      "type": "stat",
+      "id": 11,
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 3, "w": 4, "x": 4, "y": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT\n  avg(greatest(dateDiff('day', parseDateTimeBestEffort(assumeNotNull(order_estimated_delivery_date)), parseDateTimeBestEffort(assumeNotNull(order_delivered_customer_date))), 0)) AS avg_delay_days\nFROM dwh_order_enriched\nWHERE order_status = 'delivered'\n  AND order_estimated_delivery_date IS NOT NULL\n  AND order_delivered_customer_date IS NOT NULL",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Доля доставок в срок",
+      "type": "stat",
+      "id": 12,
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 3, "w": 4, "x": 8, "y": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 90 },
+              { "color": "green", "value": 95 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT\n  100 * countIf(parseDateTimeBestEffort(assumeNotNull(order_delivered_customer_date)) <= parseDateTimeBestEffort(assumeNotNull(order_estimated_delivery_date))) / toFloat64(COUNT(*)) AS on_time_delivery_pct\nFROM dwh_order_enriched\nWHERE order_status = 'delivered'\n  AND order_estimated_delivery_date IS NOT NULL\n  AND order_delivered_customer_date IS NOT NULL",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent",
+          "value"
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT\n    countIf(order_status = 'invoiced') AS invoiced,\n    countIf(order_status = 'delivered') AS delivered,\n    countIf(order_status = 'unavailable') AS unavailable,\n    countIf(order_status = 'canceled') AS canceled\nFROM dwh_order_enriched",
+          "refId": "A"
+        }
+      ],
+      "title": "Invoiced, Delivered, Unavailable, Canceled Orders",
+      "type": "piechart"
+    },
+    {
+    "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+    },
+    "fieldConfig": {
+      "defaults": {
+        "color": {
+          "mode": "palette-classic"
+        },
+        "mappings": [],
+        "unit": ""
+      },
+      "overrides": []
+    },
+    "gridPos": {
+      "h": 10,
+      "w": 6,
+      "x": 18,
+      "y": 0
+    },
+    "id": 2,
+    "options": {
+      "legend": {
+        "displayMode": "list",
+        "placement": "bottom",
+        "showLegend": true
+      },
+      "tooltip": {
+        "mode": "single",
+        "sort": "none"
+      }
+    },
+    "targets": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "editorType": "sql",
+        "format": 1,
+        "queryType": "table",
+        "rawSql": "SELECT\n  time,\n  sum(delivered) OVER (ORDER BY time) AS delivered,\n  sum(unavailable) OVER (ORDER BY time) AS unavailable,\n  sum(canceled) OVER (ORDER BY time) AS canceled,\n  sum(invoiced) OVER (ORDER BY time) AS invoiced\nFROM (\n  SELECT\n    toStartOfDay(parseDateTimeBestEffort(order_purchase_timestamp)) AS time,\n    countIf(order_status = 'delivered') AS delivered,\n    countIf(order_status = 'unavailable') AS unavailable,\n    countIf(order_status = 'canceled') AS canceled,\n    countIf(order_status = 'invoiced') AS invoiced\n  FROM dwh_order_enriched\n  WHERE order_status IN ('delivered', 'unavailable', 'canceled', 'invoiced')\n  GROUP BY time\n)\nORDER BY time",
+        "refId": "A"
+      }
+    ],
+    "title": "Orders by type",
+    "type": "timeseries"
+  },
+    {
+    "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+    },
+    "fieldConfig": {
+      "defaults": {
+        "color": {
+          "mode": "palette-classic"
+        },
+        "mappings": [],
+        "unit": "currencyBRL"
+      },
+      "overrides": []
+    },
+    "gridPos": {
+      "h": 10,
+      "w": 12,
+      "x": 0,
+      "y": 12
+    },
+    "id": 2,
+    "options": {
+      "legend": {
+        "displayMode": "list",
+        "placement": "bottom",
+        "showLegend": true
+      },
+      "tooltip": {
+        "mode": "single",
+        "sort": "none"
+      }
+    },
+    "targets": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "editorType": "sql",
+        "format": 1,
+        "queryType": "table",
+        "rawSql": "SELECT\n  time,\n  sum(revenue) OVER (ORDER BY time) AS cumulative_revenue\nFROM (\n  SELECT\n    toStartOfDay(parseDateTimeBestEffort(order_purchase_timestamp)) AS time,\n    sum(total_price) AS revenue\n  FROM dwh_order_enriched\n  WHERE order_status = 'delivered'\n  GROUP BY time\n)\nORDER BY time",
+        "refId": "A"
+      }
+    ],
+    "title": "Revenue by date",
+    "type": "timeseries"
+  },
+  {
+    "type": "table",
+    "title": "Top 10 Categories",
+    "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+    },
+    "gridPos": {
+      "h": 10,
+      "w": 6,
+      "x": 12,
+      "y": 12
+    },
+    "fieldConfig": {
+      "defaults": {},
+      "overrides": []
+    },
+    "options": {},
+    "targets": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "editorType": "sql",
+        "format": 1,
+        "queryType": "table",
+        "rawSql": "SELECT\n  trimBoth(category) AS category,\n  COUNT(*) AS times_bought\nFROM (\n  SELECT\n    arrayJoin(splitByString(',', ifNull(product_categories, ''))) AS category\n  FROM dwh_order_enriched\n  WHERE order_status = 'delivered'\n)\nWHERE category != ''\nGROUP BY category\nORDER BY times_bought DESC\nLIMIT 10",
+        "refId": "A"
+      }
+    ]
+  },
+  {
+    "type": "piechart",
+    "title": "Category Distribution",
+    "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+    },
+    "gridPos": {
+      "h": 10,
+      "w": 6,
+      "x": 18,
+      "y": 12
+    },
+    "fieldConfig": {
+      "defaults": {
+        "color": {
+          "mode": "palette-classic"
+        }
+      },
+      "overrides": []
+    },
+    "options": {
+      "legend": {
+        "displayMode": "list",
+        "placement": "bottom",
+        "showLegend": true
+      },
+      "tooltip": {
+        "mode": "single",
+        "sort": "none"
+      },
+      "displayLabels": [
+        "name",
+        "percent",
+        "value"
+      ],
+      "pieType": "pie"
+    },
+    "targets": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "editorType": "sql",
+        "format": 1,
+        "queryType": "table",
+        "rawSql": "SELECT\n  trimBoth(category) AS category,\n  COUNT(*) AS times_bought\nFROM (\n  SELECT\n    arrayJoin(splitByString(',', ifNull(product_categories, ''))) AS category\n  FROM dwh_order_enriched\n  WHERE order_status = 'delivered'\n)\nWHERE category != ''\nGROUP BY category\nORDER BY times_bought DESC",
+        "refId": "A"
+      }
+    ],
+    "transformations": [
+      {
+        "id": "rowsToFields",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "type": "table",
+    "title": "Cohort Retention (Monthly)",
+    "id": 20,
+    "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+    },
+    "gridPos": {
+      "h": 15,
+      "w": 24,
+      "x": 0,
+      "y": 20
+    },
+    "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^m[0-9]+$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.4
+                    }
+                  ]
+                }
+              },
+               {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "",
+                        "color": "transparent"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cohort_size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
+      },
+    "options": {},
+    "targets": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "editorType": "sql",
+        "format": "table",
+        "queryType": "table",
+        "rawSql": "WITH\n  orders AS (\n    SELECT\n      customer_unique_id,\n      toStartOfMonth(parseDateTimeBestEffort(order_purchase_timestamp)) AS order_month\n    FROM dwh_order_enriched\n    WHERE order_status = 'delivered'\n      AND customer_unique_id IS NOT NULL\n      AND order_purchase_timestamp IS NOT NULL\n    GROUP BY customer_unique_id, order_month\n  ),\n\n  cohorts AS (\n    SELECT\n      customer_unique_id,\n      min(order_month) AS cohort_month\n    FROM orders\n    GROUP BY customer_unique_id\n  ),\n\n  cohort_activity AS (\n    SELECT\n      c.cohort_month,\n      dateDiff('month', c.cohort_month, o.order_month) AS month_number,\n      countDistinct(o.customer_unique_id) AS retained_customers\n    FROM orders o\n    INNER JOIN cohorts c\n      ON o.customer_unique_id = c.customer_unique_id\n    GROUP BY c.cohort_month, month_number\n  ),\n\n  cohort_sizes AS (\n    SELECT\n      cohort_month,\n      countDistinct(customer_unique_id) AS cohort_size\n    FROM cohorts\n    GROUP BY cohort_month\n  )\n\nSELECT\n  cohort_activity.cohort_month,\n  cohort_sizes.cohort_size,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 0), 2) AS m0,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 1), 2) AS m1,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 2), 2) AS m2,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 3), 2) AS m3,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 4), 2) AS m4,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 5), 2) AS m5,\n  round(maxIf(retained_customers / toFloat64(cohort_size) * 100, month_number = 6), 2) AS m6\nFROM cohort_activity\nINNER JOIN cohort_sizes\n  ON cohort_activity.cohort_month = cohort_sizes.cohort_month\nGROUP BY cohort_activity.cohort_month, cohort_sizes.cohort_size\nORDER BY cohort_month",
+        "refId": "A"
+      }
+    ]
+  }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "etl",
+    "clickhouse",
+    "alltime"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "2016-01-01T00:00:00.000Z",
+    "to": "2018-12-31T23:59:59.000Z"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "All-Time Revenue",
+  "uid": "alltime-revenue",
+  "version": 1,
+  "weekStart": ""
+}
