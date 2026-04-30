@@ -366,6 +366,8 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
     volumes:
       - mongo_data:/data/db
+      - mongo_keyfile:/etc/mongo-keyfile:ro
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/etc/mongo-keyfile/keyfile"]
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -376,6 +378,8 @@ services:
 
 volumes:
   mongo_data:
+  mongo_keyfile:
+    external: true
   postgres-db-volume:
   clickhouse_data:
   clickhouse_logs:

@@ -6,6 +6,7 @@ from config.config import (
     MONGO_PASSWORD,
     MONGO_PORT,
     MONGO_USER,
+    MONGO_REPLICA_SET,
 )
 
 
@@ -16,6 +17,7 @@ def get_mongo_client() -> MongoClient:
         username=MONGO_USER,
         password=MONGO_PASSWORD,
         authSource=MONGO_AUTH_SOURCE,
+        replicaSet=MONGO_REPLICA_SET,
     )
 
 

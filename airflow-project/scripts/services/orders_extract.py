@@ -15,6 +15,7 @@ class ExtractService:
     def extract_from_csv(download_dir: str):
         target_dir = Path(download_dir)
         db = get_mongo_database()
+        client = db.client
 
         batch_id = str(uuid4())
         ingested_at = datetime.now(timezone.utc)
@@ -28,7 +29,7 @@ class ExtractService:
             "olist_products_dataset.csv",
             "product_category_name_translation.csv",
         ]
-        refreshed_collections = []
+        payloads = []
 
         for file_name in csv_files:
             csv_path = next(target_dir.rglob(file_name), None)
@@ -55,23 +56,38 @@ class ExtractService:
             df["batch_id"] = batch_id
 
             collection_name = "raw_" + csv_path.stem.replace("olist_", "")
-            collection = db[collection_name]
-
             records = df.to_dict("records")
+            payloads.append((collection_name, file_name, records))
+
+        def refresh_collection(session, collection_name, file_name, records):
             logger.info("Refreshing Mongo collection %s", collection_name)
 
             if records:
-                collection.insert_many(records)
-                refreshed_collections.append(collection_name)
+                db[collection_name].insert_many(records, session=session)
                 logger.info(
                     "Inserted %s rows into Mongo collection %s",
                     len(records),
                     collection_name,
                 )
+                db[collection_name].delete_many(
+                    {"batch_id": {"$ne": batch_id}},
+                    session=session,
+                )
             else:
                 logger.warning("CSV file %s produced no records", file_name)
 
-        for collection_name in refreshed_collections:
-            db[collection_name].delete_many({"batch_id": {"$ne": batch_id}})
+        for collection_name, file_name, records in payloads:
+            with client.start_session() as session:
+                session.with_transaction(
+                    lambda session,
+                    collection_name=collection_name,
+                    file_name=file_name,
+                    records=records: refresh_collection(
+                        session,
+                        collection_name,
+                        file_name,
+                        records,
+                    )
+                )
 
         logger.info("Extract batch finished: batch_id=%s", batch_id)

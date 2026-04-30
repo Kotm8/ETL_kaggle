@@ -23,3 +23,4 @@ MONGO_USER = os.getenv("MONGO_USER") or os.getenv("MONGO_INITDB_ROOT_USERNAME", 
 MONGO_PASSWORD = os.getenv("MONGO_PASSWORD") or os.getenv("MONGO_INITDB_ROOT_PASSWORD", "password")
 MONGO_DATABASE = os.getenv("MONGO_DATABASE") or os.getenv("MONGO_INITDB_DATABASE", "orders_db")
 MONGO_AUTH_SOURCE = os.getenv("MONGO_AUTH_SOURCE", "admin")
+MONGO_REPLICA_SET = os.getenv("MONGO_REPLICA_SET", "rs0")
