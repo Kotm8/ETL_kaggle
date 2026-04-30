@@ -28,6 +28,7 @@ class ExtractService:
             "olist_products_dataset.csv",
             "product_category_name_translation.csv",
         ]
+        refreshed_collections = []
 
         for file_name in csv_files:
             csv_path = next(target_dir.rglob(file_name), None)
@@ -58,10 +59,10 @@ class ExtractService:
 
             records = df.to_dict("records")
             logger.info("Refreshing Mongo collection %s", collection_name)
-            collection.delete_many({})
 
             if records:
                 collection.insert_many(records)
+                refreshed_collections.append(collection_name)
                 logger.info(
                     "Inserted %s rows into Mongo collection %s",
                     len(records),
@@ -69,5 +70,8 @@ class ExtractService:
                 )
             else:
                 logger.warning("CSV file %s produced no records", file_name)
+
+        for collection_name in refreshed_collections:
+            db[collection_name].delete_many({"batch_id": {"$ne": batch_id}})
 
         logger.info("Extract batch finished: batch_id=%s", batch_id)

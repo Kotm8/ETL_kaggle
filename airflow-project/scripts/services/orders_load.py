@@ -230,6 +230,11 @@ class LoadService:
         return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
     @staticmethod
+    def _quote_clickhouse_datetime(value) -> str:
+        timestamp = pd.Timestamp(value).strftime("%Y-%m-%d %H:%M:%S")
+        return LoadService._quote_clickhouse_string(timestamp)
+
+    @staticmethod
     def full_reload_clickhouse(logical_date: Any = None, **kwargs) -> None:
         logger.info("Full reload started")
         staged_df = LoadService._staged_to_df()
@@ -250,8 +255,6 @@ class LoadService:
 
         client = get_clickhouse_client()
         LoadService._create_clickhouse_table(client)
-        logger.warning("Truncating ClickHouse table before full reload")
-        client.command(f"TRUNCATE TABLE {LoadService.CLICKHOUSE_TABLE}")
 
         if rows:
             client.insert(
@@ -260,6 +263,12 @@ class LoadService:
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
             logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+
+            loaded_at = LoadService._quote_clickhouse_datetime(prepared["loaded_at"].iloc[0])
+            logger.info("Deleting ClickHouse rows older than current full reload")
+            client.command(
+                f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} DELETE WHERE loaded_at < {loaded_at}"
+            )
         else:
             logger.warning("Full reload had no rows to insert")
 
@@ -293,12 +302,6 @@ class LoadService:
             for order_id in order_ids
         )
 
-        if ids_sql:
-            logger.info("Deleting existing ClickHouse rows for %s order_ids", len(order_ids))
-            client.command(
-                f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} DELETE WHERE order_id IN ({ids_sql})"
-            )
-
         if rows:
             client.insert(
                 LoadService.CLICKHOUSE_TABLE,
@@ -306,6 +309,14 @@ class LoadService:
                 column_names=LoadService.CLICKHOUSE_COLUMNS,
             )
             logger.info("Inserted %s rows into ClickHouse table %s", len(rows), LoadService.CLICKHOUSE_TABLE)
+
+            if ids_sql:
+                loaded_at = LoadService._quote_clickhouse_datetime(prepared["loaded_at"].iloc[0])
+                logger.info("Deleting older ClickHouse rows for %s order_ids", len(order_ids))
+                client.command(
+                    f"ALTER TABLE {LoadService.CLICKHOUSE_TABLE} "
+                    f"DELETE WHERE order_id IN ({ids_sql}) AND loaded_at < {loaded_at}"
+                )
 
         logger.info("Incremental load finished")
 
